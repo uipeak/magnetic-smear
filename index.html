@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Highland Escape · Magnetic card</title>
+<style>
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: block; src: url("assets/inter-latin-variable.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: #fff; font-family: "Inter", system-ui, sans-serif; display: grid; place-items: center; overflow: hidden; }
+
+  /* One card, centred, with room around it for its shadow and the smear */
+  .fit { width: 523px; height: 523px; flex: none; }
+  .stage { position: relative; width: 523px; height: 523px; transform-origin: 0 0; }
+  canvas.fx { position: absolute; pointer-events: none; visibility: hidden; }
+
+  .float { position: absolute; left: 100px; top: 80px; width: 323px; height: 323px; }
+  .float__inner { position: absolute; inset: 0; }   /* what the magnet bends: shadow + card */
+  /* Shadow from Figma: the card itself, blurred 80 and dropped 49px */
+  .float__shadow { position: absolute; left: -80px; top: -31px; width: 483px; height: 483px; max-width: none; pointer-events: none; }
+
+  .card { position: absolute; inset: 0; background: #fff; clip-path: path("M 259 0 c 30.1699 0 45.2548 0 54.6274 9.3726 a 32.0000 32.0000 0 0 1 0.0000 0.0000 c 9.3726 9.3726 9.3726 24.4575 9.3726 54.6274 L 323 259 c 0 30.1699 0 45.2548 -9.3726 54.6274 a 32.0000 32.0000 0 0 1 -0.0000 0.0000 c -9.3726 9.3726 -24.4575 9.3726 -54.6274 9.3726 L 64 323 c -30.1699 0 -45.2548 0 -54.6274 -9.3726 a 32.0000 32.0000 0 0 1 -0.0000 -0.0000 c -9.3726 -9.3726 -9.3726 -24.4575 -9.3726 -54.6274 L 0 64 c 0 -30.1699 0 -45.2548 9.3726 -54.6274 a 32.0000 32.0000 0 0 1 0.0000 -0.0000 c 9.3726 -9.3726 24.4575 -9.3726 54.6274 -9.3726 Z"); }
+  .card__media { position: absolute; inset: 5px; clip-path: path("M 259 0 c 25.4558 0 38.1838 0 46.0919 7.9081 a 27.0000 27.0000 0 0 1 0.0000 0.0000 c 7.9081 7.9081 7.9081 20.6360 7.9081 46.0919 L 313 259 c 0 25.4558 0 38.1838 -7.9081 46.0919 a 27.0000 27.0000 0 0 1 -0.0000 0.0000 c -7.9081 7.9081 -20.6360 7.9081 -46.0919 7.9081 L 54 313 c -25.4558 0 -38.1838 0 -46.0919 -7.9081 a 27.0000 27.0000 0 0 1 -0.0000 -0.0000 c -7.9081 -7.9081 -7.9081 -20.6360 -7.9081 -46.0919 L 0 54 c 0 -25.4558 0 -38.1838 7.9081 -46.0919 a 27.0000 27.0000 0 0 1 0.0000 -0.0000 c 7.9081 -7.9081 20.6360 -7.9081 46.0919 -7.9081 Z"); }
+  .card__media img { position: absolute; left: -5px; top: -5px; width: 323px; height: 323px; max-width: none; display: block; object-fit: cover; pointer-events: none; }
+  .card__body { position: absolute; left: 32px; top: 149px; width: 260px; display: flex; flex-direction: column; gap: 16px; }
+  .card__text { display: flex; flex-direction: column; gap: 8px; color: #fff; text-align: center; }
+  .card__title { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -2.52px; line-height: 44px; white-space: nowrap; }
+  .card__place { margin: 0; font-size: 15px; font-weight: 400; line-height: 18px; }
+  .card__cta { appearance: none; border: 0; margin: 0; width: 100%; height: 47px; padding: 16px; border-radius: 120px; background: #fff; color: #000;
+    font: 600 12px/15px "Inter", system-ui, sans-serif; text-transform: uppercase; text-align: center; cursor: pointer; }
+  .card__cta:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+
+  /* Demo control, outside the card */
+  .mode { position: fixed; z-index: 5; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: #fff; border: 1px solid rgb(0 0 0 / .08); }
+  .mode button { appearance: none; border: 0; background: none; font: 500 12px/1 "Inter", system-ui, sans-serif; color: rgb(0 0 0 / .55); padding: 9px 14px; border-radius: 999px; cursor: pointer; }
+  .mode button[aria-pressed="true"] { background: #000; color: #fff; }
+  .mode button:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <div class="fit">
+  <main class="stage" id="stage">
+    <div class="float">
+      <div class="float__inner"><img class="float__shadow" alt="" src="assets/highland-shadow.png">
+      <article class="card">
+        <div class="card__media"><img alt="Stone cottage with a lit window beside a loch under misty hills" src="assets/highland.jpg"></div>
+        <div class="card__body">
+          <div class="card__text"><h1 class="card__title">Highland Escape</h1><p class="card__place">Scottish Highlands, Scotland</p></div>
+          <button class="card__cta" type="button">Let’s Explore</button>
+        </div>
+      </article></div>
+    </div>
+  </main>
+  </div>
+  <div class="mode" role="group" aria-label="Magnet direction">
+    <button type="button" data-p="1" aria-pressed="true">Attract</button>
+    <button type="button" data-p="-1" aria-pressed="false">Repel</button>
+  </div>
+<script type="module">
+import { magneticSmear } from "./magnetic-smear.js";
+
+const stage = document.getElementById("stage"), fit = stage.parentElement;
+const fx = magneticSmear(document.querySelector(".float__inner"), {
+  pad: 168, bleed: 136,            // room for the smear, and for the card's shadow inside the copy
+  bulge: 0.22, smear: 0.11, fringe: 0.06, radius: 140,
+  fonts: [{ family: "Inter", src: "assets/inter-latin-variable.woff2", weight: "100 900" }],
+});
+window.fx = fx;
+
+// Scale the card down to fit small windows; the magnet keeps working at any size.
+function layout() {
+  const s = Math.min(1, innerWidth / 523, innerHeight / 523);
+  stage.style.transform = s < 1 ? `scale(${s})` : "";
+  fit.style.width = 523 * s + "px"; fit.style.height = 523 * s + "px";
+  clearTimeout(layout.t); layout.t = setTimeout(() => { if (fx) fx.capture(); }, 120);
+}
+for (const b of document.querySelectorAll(".mode button")) b.addEventListener("click", () => {
+  if (fx) fx.options.polarity = +b.dataset.p;                       // 1 pulls the card toward the pointer, -1 pushes it away
+  for (const o of document.querySelectorAll(".mode button")) o.setAttribute("aria-pressed", String(o === b));
+});
+if (!fx) document.querySelector(".mode").hidden = true;
+addEventListener("resize", layout); layout();
+</script>
+</body>
+</html>
